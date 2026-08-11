@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Ticket;
+
+class TicketStatus extends Model
+{
+    protected $fillable = ['name', 'color', 'is_closed'];
+    protected $casts = ['is_closed' => 'boolean'];
+    public function tickets(): HasMany { return $this->hasMany(Ticket::class, 'status_id'); }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.smartit.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/smartit-agent</string>
+        <string>--config</string>
+        <string>/usr/local/etc/smartit-agent/config.json</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/usr/local/var/log/smartit-agent.log</string>
+    <key>StandardErrorPath</key>
+    <string>/usr/local/var/log/smartit-agent.log</string>
+</dict>
+</plist>

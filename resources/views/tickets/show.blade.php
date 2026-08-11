@@ -1,0 +1,33 @@
+@extends('layouts.app')
+@section('title', $ticket->ticket_number)
+@section('content')
+<div class="ticket-page-heading"><div><div class="eyebrow">Ticket details · {{ $ticket->ticket_number }}</div><h1>{{ $ticket->subject }}</h1><p>Created {{ $ticket->created_at?->format('d M Y, H:i') }} by {{ $ticket->requester?->name ?? 'Unknown requester' }}</p></div><div class="ticket-heading-actions"><a href="{{ route('tickets.edit', $ticket) }}" class="btn btn-primary">✎ Edit ticket</a><a href="{{ route('tickets.index') }}" class="btn btn-light">All tickets</a></div></div>
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+<div class="ticket-summary"><div><span>Ticket status</span><strong><span class="ticket-status ticket-status-{{ \Illuminate\Support\Str::slug($ticket->status?->name ?? 'unknown') }}">{{ $ticket->status?->name ?? '—' }}</span></strong></div><div><span>Priority</span><strong><span class="priority priority-{{ strtolower($ticket->priority?->name ?? 'low') }}">{{ $ticket->priority?->name ?? '—' }}</span></strong></div><div><span>Assigned engineer</span><strong>{{ $ticket->assignedUser?->name ?? 'Unassigned' }}</strong></div><div><span>Due at</span><strong>{{ $ticket->due_at?->format('d M Y, H:i') ?? 'No SLA due date' }}</strong></div></div>
+<div class="ticket-detail-grid"><main class="ticket-detail-main"><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>Ticket information</h2><a href="{{ route('tickets.edit', $ticket) }}">Edit ↗</a></div><div class="ticket-description">{!! nl2br(e($ticket->description)) !!}</div><dl class="ticket-info-list"><div><dt>Source</dt><dd>{{ ucfirst($ticket->source) }}</dd></div><div><dt>Impact</dt><dd>{{ ucfirst($ticket->impact) }}</dd></div><div><dt>Urgency</dt><dd>{{ ucfirst($ticket->urgency) }}</dd></div><div><dt>Category</dt><dd>{{ $ticket->category?->name ?? '—' }}</dd></div><div><dt>Linked asset</dt><dd>{{ $ticket->asset?->asset_tag ?? 'No linked asset' }}</dd></div></dl></section>
+<section class="ticket-detail-panel">
+	<div class="ticket-panel-heading"><h2>Comments timeline</h2><span>{{ $ticket->comments->count() }} internal comments</span></div>
+	<div class="ticket-timeline">
+		@forelse($ticket->comments as $comment)
+			<div class="timeline-item">
+				<div class="timeline-marker" aria-hidden></div>
+				<div class="timeline-content">
+					<strong>{{ $comment->user?->name ?? 'System' }}</strong>
+					<div class="timeline-time">{{ $comment->created_at?->diffForHumans() }}</div>
+					<p>{{ $comment->body }}</p>
+					<div class="timeline-meta"><small class="internal-label">Internal note</small></div>
+				</div>
+			</div>
+		@empty
+			<div class="empty-state">No internal comments yet.</div>
+		@endforelse
+	</div>
+
+	<form method="POST" action="{{ route('tickets.comments.store', $ticket) }}" class="comment-form">@csrf
+		<textarea name="body" rows="3" placeholder="Add an internal comment..." required class="form-control"></textarea>
+		<button class="btn btn-primary" type="submit">Add internal comment</button>
+	</form>
+</section>
+<section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>Resolution notes</h2></div><form method="POST" action="{{ route('tickets.resolution', $ticket) }}">@csrf @method('PATCH')<textarea name="resolution_note" class="form-control" rows="4" placeholder="Document the resolution and any follow-up actions...">{{ old('resolution_note', $ticket->resolution_note) }}</textarea><div class="resolution-actions"><button type="submit" class="btn btn-light">Save resolution notes</button></div></form></section></main>
+<aside class="ticket-detail-side"><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>Update status</h2></div><form method="POST" action="{{ route('tickets.status', $ticket) }}">@csrf @method('PATCH')<select name="status_id" class="form-select mb-3">@foreach($statuses as $status)<option value="{{ $status->id }}" @selected($ticket->status_id === $status->id)>{{ $status->name }}</option>@endforeach</select><button class="btn btn-primary w-100" type="submit">Update status</button></form></section><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>AI Ticket Assistant</h2></div><div class="assistant-insights"><div class="assistant-suggestion"><strong>Category suggestion</strong><p>{{ $analysis['categorySuggestion'] ?? 'N/A' }}</p></div><div class="assistant-suggestion"><strong>Priority suggestion</strong><p>{{ $analysis['prioritySuggestion'] ?? 'N/A' }}</p></div><div class="assistant-suggestion"><strong>Assignee suggestion</strong><p>{{ $analysis['assigneeSuggestion']?->name ?? 'No recommendation' }}</p></div><div class="assistant-suggestion"><strong>Resolution suggestions</strong><ul>@foreach($analysis['resolutionSuggestions'] ?? [] as $suggestion)<li>{{ $suggestion }}</li>@endforeach</ul></div>@if(($analysis['similarTickets'] ?? collect())->count())<div class="assistant-suggestion"><strong>Similar tickets</strong><ul>@foreach($analysis['similarTickets'] as $similar)<li><a href="{{ route('tickets.show', $similar) }}">{{ $similar->ticket_number }}</a> · {{ $similar->subject }}</li>@endforeach</ul></div>@endif</div></section><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>Requester</h2></div><div class="person-card"><span class="person-avatar">{{ strtoupper(substr($ticket->requester?->name ?? 'U', 0, 2)) }}</span><div><strong>{{ $ticket->requester?->name ?? 'Unknown' }}</strong><small>{{ $ticket->requester?->email ?? 'No email' }}</small></div></div></section><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>SLA information</h2></div><dl class="ticket-info-list"><div><dt>First response</dt><dd>{{ $ticket->first_response_at?->format('d M Y, H:i') ?? 'Not recorded' }}</dd></div><div><dt>Response due</dt><dd>{{ $ticket->response_due_at?->format('d M Y, H:i') ?? 'Not set' }}</dd></div><div><dt>Resolution due</dt><dd>{{ $ticket->resolution_due_at?->format('d M Y, H:i') ?? 'Not set' }}</dd></div><div><dt>Resolved</dt><dd>{{ $ticket->resolved_at?->format('d M Y, H:i') ?? 'Not resolved' }}</dd></div><div><dt>SLA status</dt><dd>{{ $ticket->sla_breached_at ? 'Breached' : 'Within SLA' }}</dd></div><div><dt>SLA events</dt><dd>{{ $ticket->slaLogs->count() }}</dd></div></dl></section><section class="ticket-detail-panel"><div class="ticket-panel-heading"><h2>Linked asset</h2></div>@if($ticket->asset)<div class="person-card"><span class="asset-device-icon">▣</span><div><strong>{{ $ticket->asset->asset_tag }}</strong><small>{{ $ticket->asset->hostname ?: $ticket->asset->asset_type }}</small></div></div>@else<div class="related-empty">No asset linked.</div>@endif</section></aside></div>
+@endsection

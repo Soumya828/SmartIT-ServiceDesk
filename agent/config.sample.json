@@ -1,0 +1,7 @@
+{
+  "server_url": "https://your-domain.com",
+  "agent_uuid": "",
+  "agent_token": "",
+  "sync_interval_minutes": 30,
+  "heartbeat_interval_minutes": 5
+}

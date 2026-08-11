@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('title', 'Automation Rules')
+@section('content')
+<div class="asset-page-heading"><div><div class="eyebrow">Operations automation</div><h1>Automation Rules</h1><p>Control which endpoint alerts can open and route ITSM tickets.</p></div></div>
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+<div class="automation-rule-list">@forelse($rules as $rule)<article class="automation-rule-card"><div class="automation-rule-icon">◇</div><div class="automation-rule-content"><div class="automation-rule-top"><h2>{{ $rule->name }}</h2><span class="automation-state {{ $rule->is_active ? 'enabled' : 'disabled' }}">{{ $rule->is_active ? 'Enabled' : 'Disabled' }}</span></div><p>{{ $rule->description }}</p><div class="automation-rule-meta"><span>Event: <strong>{{ $rule->event }}</strong></span>@if($action = $rule->actions->first())<span>Category: <strong>{{ $action->configuration['category'] ?? '—' }}</strong></span><span>Priority: <strong>{{ $action->configuration['priority'] ?? '—' }}</strong></span>@endif</div></div><form method="POST" action="{{ route('automation-rules.toggle', $rule) }}">@csrf @method('PATCH')<button class="btn {{ $rule->is_active ? 'btn-light' : 'btn-primary' }}" type="submit">{{ $rule->is_active ? 'Disable' : 'Enable' }}</button></form></article>@empty<div class="empty-state"><strong>No automation rules configured</strong><span>Run the automation migration to load the default rules.</span></div>@endforelse</div>
+@endsection
